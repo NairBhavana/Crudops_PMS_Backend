@@ -90,40 +90,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-_use_sqlite_env = os.getenv("USE_SQLITE")
 
-if _use_sqlite_env is not None:
-    USE_SQLITE = _use_sqlite_env.strip().lower() in {"true", "1", "yes"}
-else:
-    USE_SQLITE = not DATABASE_URL.startswith(("postgres://", "postgresql://"))
-
-if USE_SQLITE:
-    sqlite_name = os.getenv("SQLITE_NAME", "db.sqlite3").strip() or "db.sqlite3"
-    if DATABASE_URL.startswith(("sqlite://", "sqlite3://")):
-        parsed_url = urlparse(DATABASE_URL)
-        sqlite_path = unquote(parsed_url.path.lstrip("/")) or sqlite_name
-    else:
-        sqlite_path = sqlite_name
-
-    sqlite_file = Path(sqlite_path)
-    db_name = sqlite_file if sqlite_file.is_absolute() else BASE_DIR / sqlite_file
-
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': db_name,
-            'OPTIONS': {
-                'transaction_mode': 'IMMEDIATE',
-                'timeout': 20,
-                'init_command': (
-                    'PRAGMA journal_mode=WAL;'
-                    'PRAGMA synchronous=NORMAL;'
-                ),
-            },
-        }
-    }
-
-elif DATABASE_URL:
+if DATABASE_URL:
     parsed_url = urlparse(DATABASE_URL)
     query_params = parse_qs(parsed_url.query)
 
